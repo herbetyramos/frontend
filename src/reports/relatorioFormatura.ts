@@ -1,3 +1,4 @@
+
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
@@ -26,7 +27,6 @@ function formatarData(data?: string | null): string {
 
   if (!valor) return "";
 
-  // Formato brasileiro: DD/MM/YYYY
   const formatoBR = valor.match(
     /^(\d{2})\/(\d{2})\/(\d{4})/
   );
@@ -35,7 +35,6 @@ function formatarData(data?: string | null): string {
     return `${formatoBR[1]}/${formatoBR[2]}/${formatoBR[3]}`;
   }
 
-  // Formato ISO: YYYY-MM-DD
   const formatoISO = valor.match(
     /^(\d{4})-(\d{2})-(\d{2})/
   );
@@ -44,7 +43,6 @@ function formatarData(data?: string | null): string {
     return `${formatoISO[3]}/${formatoISO[2]}/${formatoISO[1]}`;
   }
 
-  // Última tentativa para outros formatos válidos
   const date = new Date(valor);
 
   if (isNaN(date.getTime())) {
@@ -108,9 +106,20 @@ export function relatorioFormatura(
     return blocoOK && formaturaOK;
   });
 
+  // Ordena por quantidade de alunos (maior para menor)
+  // Em caso de empate, mantém a ordem original
+  lista.sort(
+    (a, b) =>
+      (a.quantidade_aluno ?? 0) -
+      (b.quantidade_aluno ?? 0)
+  );
+
   // Linhas da tabela
   const rows = lista.map((item, index) => [
     index + 1,
+
+    // Quantidade de alunos do CronogramaCurso
+    item.quantidade_aluno ?? 0,
 
     // Tema em maiúsculo
     (item.tema || "").toUpperCase(),
@@ -131,6 +140,7 @@ export function relatorioFormatura(
 
     head: [[
       "Nº",
+      "Código",
       "Tema",
       "Término",
       "Período",
@@ -157,27 +167,35 @@ export function relatorioFormatura(
 
     columnStyles: {
       0: {
-        cellWidth: 12,
+        cellWidth: 10,
+        halign: "center",
       },
 
       1: {
-        cellWidth: 105,
+        cellWidth: 15,
+        halign: "center",
       },
 
       2: {
-        cellWidth: 25,
+        cellWidth: 85,
       },
 
       3: {
-        cellWidth: 22,
+        cellWidth: 23,
+        halign: "center",
       },
 
       4: {
-        cellWidth: 55,
+        cellWidth: 20,
+        halign: "center",
       },
 
       5: {
         cellWidth: 55,
+      },
+
+      6: {
+        cellWidth: 62,
       },
     },
   });
@@ -235,7 +253,7 @@ export function relatorioFormatura(
     rodapeY += 5;
   });
 
-  // Total geral, sem os rascunhos
+  // Total geral
   rodapeY += 3;
 
   doc.setFont("helvetica", "bold");
