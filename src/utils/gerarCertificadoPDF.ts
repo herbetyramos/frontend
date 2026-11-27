@@ -151,8 +151,8 @@ function desenharCertificado(
   const larguraDisponivel = largura - posicaoX - 50;
 
   const partes: { texto: string; negrito: boolean }[] = [
-    { texto: `${textoAntes} `, negrito: false },
-    { texto: nomeCurso, negrito: true },
+    { texto: `${textoAntes}`, negrito: false },
+    { texto: `${nomeCurso},`, negrito: true },
     { texto: textoDepois, negrito: false },
   ];
 
@@ -373,10 +373,10 @@ async function abrirRelatorioEquipe(
   y = desenharCabecalhoTabela(pdf, y);
   let segmentoAtual = "";
 
-  const iniciarNovaPagina = () => {
-    pdf.addPage();
-    let novoY = desenharCabecalhoRelatorio(pdf);
-    return desenharCabecalhoTabela(pdf, novoY);
+ const iniciarNovaPagina = () => {
+  pdf.addPage();
+  const novoY = desenharCabecalhoRelatorio(pdf);
+  return desenharCabecalhoTabela(pdf, novoY);
   };
 
   certificados.forEach((item) => {
