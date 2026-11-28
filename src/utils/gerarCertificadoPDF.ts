@@ -152,7 +152,7 @@ function desenharCertificado(
 
   const partes: { texto: string; negrito: boolean }[] = [
     { texto: `${textoAntes}`, negrito: false },
-    { texto: `${nomeCurso},`, negrito: true },
+    { texto: `${nomeCurso}, `, negrito: true },
     { texto: textoDepois, negrito: false },
   ];
 
