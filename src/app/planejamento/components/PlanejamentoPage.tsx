@@ -1,12 +1,22 @@
 
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import {
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+} from "react";
+
 import { useSearchParams, useRouter } from "next/navigation";
 import { Save, Pencil, Lock } from "lucide-react";
 import { toast } from "react-toastify";
 
-import { api } from "@/services/api";
+import {
+  api,
+  setupProfessorAPIClient,
+} from "@/services/api";
+
 import LinhaPlanejamento from "./LinhaPlanejamento";
 
 interface Planejamento {
@@ -24,6 +34,7 @@ interface ApiError {
   response?: {
     data?: {
       error?: string;
+      message?: string;
     };
   };
 }
@@ -35,7 +46,11 @@ function obterMensagemErro(error: unknown): string | undefined {
     "response" in error
   ) {
     const apiError = error as ApiError;
-    return apiError.response?.data?.error;
+
+    return (
+      apiError.response?.data?.error ??
+      apiError.response?.data?.message
+    );
   }
 
   return undefined;
@@ -99,6 +114,13 @@ export default function PlanejamentoPage() {
   const router = useRouter();
 
   const planeja_id = params.get("id");
+  const perfilProfessor = params.get("perfil") === "professor";
+
+  // Seleciona o cliente de acordo com o perfil.
+  const apiPlanejamento = useMemo(
+    () => (perfilProfessor ? setupProfessorAPIClient() : api),
+    [perfilProfessor]
+  );
 
   const [lista, setLista] = useState<Planejamento[]>([]);
   const [loading, setLoading] = useState(false);
@@ -109,13 +131,19 @@ export default function PlanejamentoPage() {
     if (!planeja_id) return;
 
     try {
-      let response = await api.get(`/planejamento/${planeja_id}`);
+      let response = await apiPlanejamento.get(
+        `/planejamento/${planeja_id}`
+      );
 
       // Se ainda não existe planejamento, cria automaticamente.
       if (response.data.length === 0) {
-        await api.post(`/planejamento/gerar/${planeja_id}`);
+        await apiPlanejamento.post(
+          `/planejamento/gerar/${planeja_id}`
+        );
 
-        response = await api.get(`/planejamento/${planeja_id}`);
+        response = await apiPlanejamento.get(
+          `/planejamento/${planeja_id}`
+        );
       }
 
       const dados = response.data as Planejamento[];
@@ -136,7 +164,7 @@ export default function PlanejamentoPage() {
         obterMensagemErro(error) ?? "Erro ao carregar planejamento"
       );
     }
-  }, [planeja_id]);
+  }, [planeja_id, apiPlanejamento]);
 
   useEffect(() => {
     void carregar();
@@ -187,7 +215,7 @@ export default function PlanejamentoPage() {
     try {
       setLoading(true);
 
-      await api.put("/planejamento/salvar-tudo", {
+      await apiPlanejamento.put("/planejamento/salvar-tudo", {
         planejamentos: lista.map((item) => ({
           id: item.id,
           conteudo: item.conteudo,
@@ -317,7 +345,7 @@ export default function PlanejamentoPage() {
           </button>
         )}
 
-        {planejamentoSalvo && (
+        {planejamentoSalvo && !perfilProfessor && (
           <button
             onClick={() =>
               router.push(`/materiais-solicitacao/${planeja_id}`)

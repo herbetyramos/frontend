@@ -106,6 +106,40 @@ type CronogramaType = {
   };
 };
 
+type DestinatarioFormatura = {
+  id: string;
+  nome: string;
+  telefone: string;
+  telefoneValido: boolean;
+  status: string;
+  statusEnvio: string;
+};
+
+type PreviewFormatura = {
+  dataFormatura: string;
+  totalAlunos: number;
+  comTelefone: number;
+  semTelefone: number;
+  destinatarios: DestinatarioFormatura[];
+};
+
+type ResultadoIndividualFormatura = {
+  aluno: string;
+  telefone: string;
+  status: "ENVIADO" | "JA_ENVIADO" | "SEM_TELEFONE" | "ERRO";
+  mensagem?: string;
+};
+
+type ResultadoEnvioFormatura = {
+  dataFormatura: string;
+  totalAlunos: number;
+  enviados: number;
+  jaEnviados: number;
+  semTelefone: number;
+  erros: number;
+  resultados: ResultadoIndividualFormatura[];
+};
+
 type AgrupamentoType = {
   [polo: string]: {
     [sala: string]: CronogramaType[];
@@ -146,6 +180,19 @@ export default function ListCronograma() {
     { id: string; name: string }[]
   >([]);
   const [filtroSegmento, setFiltroSegmento] = useState("");
+
+  // Confirmação de presença na formatura
+  const [modalConfirmacaoFormatura, setModalConfirmacaoFormatura] =
+    useState(false);
+
+  const [previewFormatura, setPreviewFormatura] =
+    useState<PreviewFormatura | null>(null);
+
+  const [resultadoEnvioFormatura, setResultadoEnvioFormatura] =
+    useState<ResultadoEnvioFormatura | null>(null);
+
+  const [carregandoPreview, setCarregandoPreview] = useState(false);
+  const [enviandoConfirmacoes, setEnviandoConfirmacoes] = useState(false);
 
   // Controla os menus de relatórios por toque no celular e clique no computador.
   const [menuRelatorioAberto, setMenuRelatorioAberto] =
@@ -299,6 +346,99 @@ export default function ListCronograma() {
     aplicarFiltro();
   }, [aplicarFiltro]);
 
+  // Busca a prévia dos alunos que receberão a mensagem.
+  const abrirConfirmacaoFormatura = async () => {
+    if (!filtroDataFormatura) {
+      toast.warning("Selecione uma data de formatura primeiro.");
+      return;
+    }
+
+    setModalConfirmacaoFormatura(true);
+    setPreviewFormatura(null);
+    setResultadoEnvioFormatura(null);
+    setCarregandoPreview(true);
+
+    try {
+      const response = await api.post<PreviewFormatura>(
+        "/formatura-confirmacao/preview",
+        {
+          dataFormatura: filtroDataFormatura,
+        }
+      );
+
+      setPreviewFormatura(response.data);
+
+      if (response.data.totalAlunos === 0) {
+        toast.info(
+          "Não existem alunos com matrícula aprovada para essa data."
+        );
+      }
+    } catch (error) {
+      console.error("Erro ao consultar prévia da formatura:", error);
+      toast.error("Não foi possível consultar os alunos da formatura.");
+      setModalConfirmacaoFormatura(false);
+    } finally {
+      setCarregandoPreview(false);
+    }
+  };
+
+  // Envia as mensagens somente depois da confirmação do operador.
+  const enviarConfirmacoesFormatura = async () => {
+    if (!filtroDataFormatura || !previewFormatura) {
+      toast.warning("Consulte a prévia antes de enviar.");
+      return;
+    }
+
+    const quantidade = previewFormatura.comTelefone;
+
+    if (quantidade === 0) {
+      toast.warning("Não existem alunos com telefone válido para envio.");
+      return;
+    }
+
+    const confirmou = window.confirm(
+      `Confirma o envio de mensagens individuais pelo WhatsApp para até ${quantidade} alunos da formatura de ${filtroDataFormatura}?\n\n` +
+        `Alunos sem telefone válido serão ignorados. Alunos que já receberam a mensagem ou responderam não receberão um novo envio.`
+    );
+
+    if (!confirmou) {
+      return;
+    }
+
+    setEnviandoConfirmacoes(true);
+    setResultadoEnvioFormatura(null);
+
+    try {
+      const response = await api.post<ResultadoEnvioFormatura>(
+        "/formatura-confirmacao/enviar",
+        {
+          dataFormatura: filtroDataFormatura,
+        }
+      );
+
+      setResultadoEnvioFormatura(response.data);
+
+      toast.success(
+        `Processo concluído. ${response.data.enviados} mensagem(ns) enviada(s).`
+      );
+
+      // Atualiza a prévia para mostrar o novo status dos destinatários.
+      const previewAtualizado = await api.post<PreviewFormatura>(
+        "/formatura-confirmacao/preview",
+        {
+          dataFormatura: filtroDataFormatura,
+        }
+      );
+
+      setPreviewFormatura(previewAtualizado.data);
+    } catch (error) {
+      console.error("Erro ao enviar confirmações:", error);
+      toast.error("Ocorreu um erro ao enviar as confirmações pelo WhatsApp.");
+    } finally {
+      setEnviandoConfirmacoes(false);
+    }
+  };
+
   const editar = (id: string) => {
     const cronograma = cronogramaFull.find((c) => c.id === id);
 
@@ -320,33 +460,33 @@ export default function ListCronograma() {
     }
   };
 
- const enviarPlanejamento = (id: string) => {
-  try {
-    const cronograma = cronogramaFull.find((item) => item.id === id);
+  const enviarPlanejamento = (id: string) => {
+    try {
+      const cronograma = cronogramaFull.find((item) => item.id === id);
 
-    if (!cronograma) {
-      toast.error("Cronograma não encontrado.");
-      return;
-    }
+      if (!cronograma) {
+        toast.error("Cronograma não encontrado.");
+        return;
+      }
 
-    const telefone = cronograma.professor?.telefone;
+      const telefone = cronograma.professor?.telefone;
 
-    if (!telefone) {
-      toast.error("Professor não possui telefone cadastrado.");
-      return;
-    }
+      if (!telefone) {
+        toast.error("Professor não possui telefone cadastrado.");
+        return;
+      }
 
-    // Remove caracteres não numéricos
-    let numero = telefone.replace(/\D/g, "");
+      // Remove caracteres não numéricos
+      let numero = telefone.replace(/\D/g, "");
 
-    // Acrescenta o código do Brasil, se necessário
-    if (!numero.startsWith("55")) {
-      numero = `55${numero}`;
-    }
+      // Acrescenta o código do Brasil, se necessário
+      if (!numero.startsWith("55")) {
+        numero = `55${numero}`;
+      }
 
-    const link = `${window.location.origin}/planejamento?id=${id}`;
+      const link = `${window.location.origin}/planejamento?id=${id}`;
 
-    const mensagem = `
+      const mensagem = `
 Olá, ${cronograma.professor?.nome_professor}!
 
 Solicitamos o preenchimento do planejamento de aulas do curso:
@@ -359,18 +499,18 @@ ${link}
 
 Atenciosamente,
 Secretaria da Mulher e da Família.
-    `.trim();
+      `.trim();
 
-    const whatsappUrl = `https://wa.me/${numero}?text=${encodeURIComponent(
-      mensagem
-    )}`;
+      const whatsappUrl = `https://wa.me/${numero}?text=${encodeURIComponent(
+        mensagem
+      )}`;
 
-    window.open(whatsappUrl, "_blank", "noopener,noreferrer");
-  } catch (error) {
-    console.error("Erro ao enviar planejamento:", error);
-    toast.error("Não foi possível abrir o WhatsApp.");
-  }
-};
+      window.open(whatsappUrl, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      console.error("Erro ao enviar planejamento:", error);
+      toast.error("Não foi possível abrir o WhatsApp.");
+    }
+  };
 
   const visualizarSolicitacao = async (id: string) => {
     try {
@@ -477,6 +617,72 @@ Secretaria da Mulher e da Família.
     return "Noite";
   };
 
+  const formatarData = (data: string) => {
+    if (!data) return "";
+
+    const partes = data.substring(0, 10).split("-");
+
+    if (partes.length !== 3) return data;
+
+    return `${partes[2]}/${partes[1]}/${partes[0]}`;
+  };
+
+  const obterStatusEnvio = (status: string) => {
+    switch (status) {
+      case "ENVIADO":
+        return {
+          texto: "Enviado",
+          classe: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300",
+        };
+
+      case "FALHOU":
+        return {
+          texto: "Falha no envio",
+          classe: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
+        };
+
+      case "PENDENTE":
+        return {
+          texto: "Pendente",
+          classe: "bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300",
+        };
+
+      default:
+        return {
+          texto: "Não enviado",
+          classe: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
+        };
+    }
+  };
+
+  const obterStatusResposta = (status: string) => {
+    switch (status) {
+      case "CONFIRMADO":
+        return {
+          texto: "Confirmado",
+          classe: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300",
+        };
+
+      case "RECUSADO":
+        return {
+          texto: "Recusado",
+          classe: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300",
+        };
+
+      case "PENDENTE":
+        return {
+          texto: "Aguardando resposta",
+          classe: "bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300",
+        };
+
+      default:
+        return {
+          texto: "Sem resposta",
+          classe: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
+        };
+    }
+  };
+
   const totalGeralCursos = Object.values(agrupado).reduce(
     (totalPolos, salas) =>
       totalPolos +
@@ -565,17 +771,33 @@ Secretaria da Mulher e da Família.
             {/* FORMATURA */}
             <select
               value={filtroDataFormatura}
-              onChange={(e) => setFiltroDataFormatura(e.target.value)}
+              onChange={(e) => {
+                setFiltroDataFormatura(e.target.value);
+                setPreviewFormatura(null);
+                setResultadoEnvioFormatura(null);
+              }}
               className="border border-gray-300 dark:border-gray-700 px-2 py-1 text-sm rounded-md w-30 max-w-full h-8.5 bg-white text-gray-900 dark:bg-gray-800 dark:text-gray-100"
             >
               <option value="">Formatura</option>
 
               {datasFormatura.map((data) => (
                 <option key={data} value={data}>
-                  {data}
+                  {formatarData(data)}
                 </option>
               ))}
             </select>
+
+            {/* BOTÃO DE CONFIRMAÇÃO DE PRESENÇA */}
+            <button
+              type="button"
+              onClick={abrirConfirmacaoFormatura}
+              disabled={!filtroDataFormatura}
+              title="Enviar confirmação de presença aos alunos aprovados"
+              className="flex items-center justify-center gap-2 px-3 py-1 h-8.5 text-sm whitespace-nowrap bg-green-700 text-white rounded-md hover:bg-green-800 disabled:bg-gray-400 disabled:cursor-not-allowed"
+            >
+              <Send size={15} />
+              Confirmar presença
+            </button>
 
             {/* BUSCA */}
             <div className="flex items-center border border-gray-300 dark:border-gray-700 px-2 py-1 rounded-md shadow-sm h-8.5 w-45 max-w-full min-w-0 bg-white dark:bg-gray-800">
@@ -930,9 +1152,6 @@ Secretaria da Mulher e da Família.
                           <th className="w-15 border p-2">Início</th>
                           <th className="w-15 border p-2">Fim</th>
                           <th className="w-15 border p-2">Período</th>
-                          <th className="w-15 border p-2">Hora Início</th>
-                          <th className="w-15 border p-2">Hora Fim</th>
-
                           <th className="w-40 border p-2 text-center">
                             Professor
                           </th>
@@ -962,29 +1181,29 @@ Secretaria da Mulher e da Família.
                             <React.Fragment key={item.id}>
                               {/* LINHA PRINCIPAL */}
                               <tr
-                                  className={
-                                    cancelado
-                                      ? `
-                                        bg-red-50/70 dark:bg-red-950/30
-                                        [&>td:nth-child(2)]:line-through
-                                        [&>td:nth-child(5)]:line-through
-                                        [&>td:nth-child(6)]:line-through
-                                        [&>td:nth-child(7)]:line-through
-                                        [&>td:nth-child(8)]:line-through
-                                        [&>td:nth-child(2)]:decoration-red-600
-                                        [&>td:nth-child(5)]:decoration-red-600
-                                        [&>td:nth-child(6)]:decoration-red-600
-                                        [&>td:nth-child(7)]:decoration-red-600
-                                        [&>td:nth-child(8)]:decoration-red-600
-                                        [&>td:nth-child(2)]:decoration-2
-                                        [&>td:nth-child(5)]:decoration-2
-                                        [&>td:nth-child(6)]:decoration-2
-                                        [&>td:nth-child(7)]:decoration-2
-                                        [&>td:nth-child(8)]:decoration-2
-                                      `
-                                      : ""
-                                  }
-                                >
+                                className={
+                                  cancelado
+                                    ? `
+                                      bg-red-50/70 dark:bg-red-950/30
+                                      [&>td:nth-child(2)]:line-through
+                                      [&>td:nth-child(5)]:line-through
+                                      [&>td:nth-child(6)]:line-through
+                                      [&>td:nth-child(7)]:line-through
+                                      [&>td:nth-child(8)]:line-through
+                                      [&>td:nth-child(2)]:decoration-red-600
+                                      [&>td:nth-child(5)]:decoration-red-600
+                                      [&>td:nth-child(6)]:decoration-red-600
+                                      [&>td:nth-child(7)]:decoration-red-600
+                                      [&>td:nth-child(8)]:decoration-red-600
+                                      [&>td:nth-child(2)]:decoration-2
+                                      [&>td:nth-child(5)]:decoration-2
+                                      [&>td:nth-child(6)]:decoration-2
+                                      [&>td:nth-child(7)]:decoration-2
+                                      [&>td:nth-child(8)]:decoration-2
+                                    `
+                                    : ""
+                                }
+                              >
                                 <td className="border p-2">
                                   {item.codigo}
                                 </td>
@@ -1003,14 +1222,6 @@ Secretaria da Mulher e da Família.
 
                                 <td className="border px-2 py-1">
                                   {obterPeriodo(item.hora_inicio)}
-                                </td>
-
-                                <td className="border p-2">
-                                  {item.hora_inicio}
-                                </td>
-
-                                <td className="border p-2">
-                                  {item.hora_fim}
                                 </td>
 
                                 <td className="border p-2 uppercase">
@@ -1043,7 +1254,7 @@ Secretaria da Mulher e da Família.
                                   })()}
                                 </td>
 
-                                {/* AÇÕES - SEM RISCO */}
+                                {/* AÇÕES */}
                                 <td className="border p-2 text-center">
                                   <div className="flex justify-center items-center gap-3">
                                     <button
@@ -1096,7 +1307,7 @@ Secretaria da Mulher e da Família.
                                 <tr>
                                   {/* INFORMAÇÕES DO CURSO */}
                                   <td
-                                    colSpan={8}
+                                    colSpan={6}
                                     className="border border-blue-200 dark:border-gray-700 bg-blue-50 text-gray-900 dark:bg-gray-800 dark:text-gray-100 px-2 py-2 text-sm align-top"
                                   >
                                     <div className="space-y-3">
@@ -1232,7 +1443,9 @@ Secretaria da Mulher e da Família.
 
                                         <button
                                           type="button"
-                                          onClick={() => enviarPlanejamento(item.id)}
+                                          onClick={() =>
+                                            enviarPlanejamento(item.id)
+                                          }
                                           className="mt-2 text-green-600 hover:text-green-800"
                                           title="Solicitar Planejamento do Curso"
                                         >
@@ -1262,6 +1475,365 @@ Secretaria da Mulher e da Família.
           </span>
         </div>
       </div>
+
+      {/* MODAL DE CONFIRMAÇÃO DE PRESENÇA */}
+      {modalConfirmacaoFormatura && (
+        <div className="fixed inset-0 bg-black/70 flex justify-center items-center z-60 p-2 sm:p-4">
+          <div className="bg-white text-gray-900 dark:bg-gray-900 dark:text-gray-100 rounded-xl shadow-xl w-full max-w-5xl max-h-[95vh] overflow-y-auto">
+            {/* CABEÇALHO DO MODAL */}
+            <div className="sticky top-0 z-10 flex justify-between items-center gap-3 p-4 border-b border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900">
+              <div>
+                <h2 className="font-bold text-lg sm:text-xl">
+                  Confirmação de presença na formatura
+                </h2>
+
+                <p className="text-sm text-gray-600 dark:text-gray-400">
+                  Data da formatura:{" "}
+                  <strong>{formatarData(filtroDataFormatura)}</strong>
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setModalConfirmacaoFormatura(false)}
+                disabled={enviandoConfirmacoes}
+                className="text-red-600 hover:text-red-800 text-2xl font-bold disabled:opacity-40"
+                title="Fechar"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="p-4 space-y-4">
+              {/* CARREGAMENTO DA PRÉVIA */}
+              {carregandoPreview && (
+                <div className="py-10 text-center">
+                  <p className="font-semibold">
+                    Consultando alunos com matrícula aprovada...
+                  </p>
+                </div>
+              )}
+
+              {/* PRÉVIA */}
+              {!carregandoPreview && previewFormatura && (
+                <>
+                  <div className="rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30 p-3">
+                    <p className="font-semibold text-blue-800 dark:text-blue-200">
+                      Antes de enviar, confira os destinatários abaixo.
+                    </p>
+
+                    <p className="text-sm mt-1 text-gray-700 dark:text-gray-300">
+                      Serão considerados alunos com pelo menos uma matrícula
+                      aprovada em cursos cuja formatura esteja marcada para
+                      esta data. Cada aluno será contado apenas uma vez.
+                    </p>
+                  </div>
+
+                  {/* RESUMO */}
+                  
+{/* RESUMO */}
+<div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+  {/* TOTAL DE ALUNOS */}
+  <div className="rounded-lg border border-gray-200 dark:border-gray-700 p-3">
+    <p className="text-xs text-gray-500 dark:text-gray-400">
+      Total de alunos
+    </p>
+    <p className="text-2xl font-bold">
+      {previewFormatura.totalAlunos}
+    </p>
+  </div>
+
+  {/* COM TELEFONE */}
+  <div className="rounded-lg border border-green-200 dark:border-green-900 p-3">
+    <p className="text-xs text-gray-500 dark:text-gray-400">
+      Com telefone
+    </p>
+    <p className="text-2xl font-bold text-green-700 dark:text-green-400">
+      {previewFormatura.comTelefone}
+    </p>
+  </div>
+
+  {/* SEM TELEFONE */}
+  <div className="rounded-lg border border-red-200 dark:border-red-900 p-3">
+    <p className="text-xs text-gray-500 dark:text-gray-400">
+      Sem telefone válido
+    </p>
+    <p className="text-2xl font-bold text-red-700 dark:text-red-400">
+      {previewFormatura.semTelefone}
+    </p>
+  </div>
+
+  {/* JÁ RESPONDERAM */}
+  <div className="rounded-lg border border-blue-200 dark:border-blue-900 p-3">
+    <p className="text-xs text-gray-500 dark:text-gray-400">
+      Já responderam
+    </p>
+    <p className="text-2xl font-bold text-blue-700 dark:text-blue-400">
+      {
+        previewFormatura.destinatarios.filter(
+          (aluno) =>
+            aluno.status === "CONFIRMADO" ||
+            aluno.status === "RECUSADO"
+        ).length
+      }
+    </p>
+  </div>
+
+  {/* CONFIRMADOS */}
+  <div className="rounded-lg border border-green-300 dark:border-green-900 p-3">
+    <p className="text-xs text-gray-500 dark:text-gray-400">
+      Confirmaram presença
+    </p>
+    <p className="text-2xl font-bold text-green-700 dark:text-green-400">
+      {
+        previewFormatura.destinatarios.filter(
+          (aluno) => aluno.status === "CONFIRMADO"
+        ).length
+      }
+    </p>
+  </div>
+
+  {/* RECUSADOS */}
+  <div className="rounded-lg border border-red-300 dark:border-red-900 p-3">
+    <p className="text-xs text-gray-500 dark:text-gray-400">
+      Recusaram presença
+    </p>
+    <p className="text-2xl font-bold text-red-700 dark:text-red-400">
+      {
+        previewFormatura.destinatarios.filter(
+          (aluno) => aluno.status === "RECUSADO"
+        ).length
+      }
+    </p>
+  </div>
+
+  {/* PENDENTES */}
+  <div className="rounded-lg border border-yellow-300 dark:border-yellow-900 p-3">
+    <p className="text-xs text-gray-500 dark:text-gray-400">
+      Aguardando resposta
+    </p>
+    <p className="text-2xl font-bold text-yellow-700 dark:text-yellow-400">
+      {
+        previewFormatura.destinatarios.filter(
+          (aluno) =>
+            aluno.status !== "CONFIRMADO" &&
+            aluno.status !== "RECUSADO"
+        ).length
+      }
+    </p>
+  </div>
+</div>
+
+
+                  {/* RESULTADO DO ENVIO */}
+                  {resultadoEnvioFormatura && (
+                    <div className="rounded-lg border border-green-300 dark:border-green-900 bg-green-50 dark:bg-green-950/30 p-3 space-y-3">
+                      <h3 className="font-bold text-green-800 dark:text-green-300">
+                        Resultado do envio
+                      </h3>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-sm">
+                        <div>
+                          <p className="text-gray-600 dark:text-gray-400">
+                            Total
+                          </p>
+                          <p className="font-bold text-lg">
+                            {resultadoEnvioFormatura.totalAlunos}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-gray-600 dark:text-gray-400">
+                            Enviados
+                          </p>
+                          <p className="font-bold text-lg text-green-700 dark:text-green-400">
+                            {resultadoEnvioFormatura.enviados}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-gray-600 dark:text-gray-400">
+                            Já enviados
+                          </p>
+                          <p className="font-bold text-lg">
+                            {resultadoEnvioFormatura.jaEnviados}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-gray-600 dark:text-gray-400">
+                            Sem telefone
+                          </p>
+                          <p className="font-bold text-lg text-orange-700 dark:text-orange-400">
+                            {resultadoEnvioFormatura.semTelefone}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-gray-600 dark:text-gray-400">
+                            Erros
+                          </p>
+                          <p className="font-bold text-lg text-red-700 dark:text-red-400">
+                            {resultadoEnvioFormatura.erros}
+                          </p>
+                        </div>
+                      </div>
+
+                      {resultadoEnvioFormatura.erros > 0 && (
+                        <div className="max-h-40 overflow-y-auto border-t border-green-200 dark:border-green-900 pt-2">
+                          <p className="font-semibold text-sm mb-2">
+                            Falhas identificadas:
+                          </p>
+
+                          {resultadoEnvioFormatura.resultados
+                            .filter((item) => item.status === "ERRO")
+                            .map((item, index) => (
+                              <div
+                                key={`${item.aluno}-${index}`}
+                                className="text-sm py-1"
+                              >
+                                <strong>{item.aluno}</strong>:{" "}
+                                {item.mensagem || "Erro no envio"}
+                              </div>
+                            ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* LISTA DE DESTINATÁRIOS */}
+                  <div>
+                    <h3 className="font-bold mb-2">
+                      Lista de alunos ({previewFormatura.destinatarios.length})
+                    </h3>
+
+                    <div className="w-full overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
+                      <table className="w-full min-w-650px text-sm">
+                        <thead>
+                          <tr className="bg-gray-100 dark:bg-gray-800 text-left">
+                            <th className="p-2 border-b border-gray-200 dark:border-gray-700">
+                              Aluno
+                            </th>
+
+                            <th className="p-2 border-b border-gray-200 dark:border-gray-700">
+                              Telefone
+                            </th>
+
+                            <th className="p-2 border-b border-gray-200 dark:border-gray-700">
+                              Envio
+                            </th>
+
+                            <th className="p-2 border-b border-gray-200 dark:border-gray-700">
+                              Resposta
+                            </th>
+                          </tr>
+                        </thead>
+
+                        <tbody>
+                          {previewFormatura.destinatarios.map((aluno) => {
+                            const statusEnvio = obterStatusEnvio(
+                              aluno.statusEnvio
+                            );
+
+                            const statusResposta = obterStatusResposta(
+                              aluno.status
+                            );
+
+                            return (
+                              <tr
+                                key={aluno.id}
+                                className="border-b border-gray-100 dark:border-gray-800"
+                              >
+                                <td className="p-2 font-medium">
+                                  {aluno.nome}
+                                </td>
+
+                                <td className="p-2">
+                                  <span
+                                    className={
+                                      aluno.telefoneValido
+                                        ? ""
+                                        : "text-red-600 dark:text-red-400"
+                                    }
+                                  >
+                                    {aluno.telefone || "Não cadastrado"}
+                                  </span>
+                                </td>
+
+                                <td className="p-2">
+                                  <span
+                                    className={`inline-block rounded-full px-2 py-1 text-xs font-semibold ${statusEnvio.classe}`}
+                                  >
+                                    {statusEnvio.texto}
+                                  </span>
+                                </td>
+
+                                <td className="p-2">
+                                  <span
+                                    className={`inline-block rounded-full px-2 py-1 text-xs font-semibold ${statusResposta.classe}`}
+                                  >
+                                    {statusResposta.texto}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+
+                          {previewFormatura.destinatarios.length === 0 && (
+                            <tr>
+                              <td
+                                colSpan={4}
+                                className="p-5 text-center text-gray-500"
+                              >
+                                Nenhum aluno encontrado para esta data.
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* AVISO */}
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    O sistema não enviará novamente para alunos que já
+                    receberam a mensagem ou que já registraram uma resposta.
+                    Alunos sem telefone válido não receberão mensagem.
+                  </p>
+
+                  {/* AÇÕES */}
+                  <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 border-t border-gray-200 dark:border-gray-700 pt-4">
+                    <button
+                      type="button"
+                      onClick={() => setModalConfirmacaoFormatura(false)}
+                      disabled={enviandoConfirmacoes}
+                      className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50"
+                    >
+                      Fechar
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={enviarConfirmacoesFormatura}
+                      disabled={
+                        enviandoConfirmacoes ||
+                        previewFormatura.comTelefone === 0
+                      }
+                      className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-green-700 hover:bg-green-800 text-white font-semibold disabled:bg-gray-400 disabled:cursor-not-allowed"
+                    >
+                      <Send size={17} />
+
+                      {enviandoConfirmacoes
+                        ? "Enviando mensagens..."
+                        : "Enviar confirmações pelo WhatsApp"}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL DE EDIÇÃO */}
       {modalEditar && cronogramaEditando && (

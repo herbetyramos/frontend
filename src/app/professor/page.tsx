@@ -25,6 +25,15 @@ interface ProfessorType {
   foto: string | null;
 }
 
+interface CodigoAtivacaoType {
+  codigo: string;
+  expira_em: string;
+  professor: {
+    id: string;
+    nome_professor: string;
+  };
+}
+
 const inputClassName =
   "w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-white";
 
@@ -47,6 +56,10 @@ export default function Professor() {
 
   const [carregando, setCarregando] = useState(false);
   const [salvando, setSalvando] = useState(false);
+
+  const [gerandoCodigoId, setGerandoCodigoId] = useState<string | null>(null);
+  const [codigoGerado, setCodigoGerado] =
+    useState<CodigoAtivacaoType | null>(null);
 
   const modoEdicao = professorSelecionado !== null;
 
@@ -219,12 +232,49 @@ export default function Professor() {
         limparFormulario();
       }
 
+      if (codigoGerado?.professor.id === professor.id) {
+        setCodigoGerado(null);
+      }
+
       await carregarProfessores();
     } catch (error: unknown) {
       tratarErro(
         error,
         "Não foi possível excluir o professor."
       );
+    }
+  }
+
+  async function gerarCodigoAtivacao(professor: ProfessorType) {
+    setGerandoCodigoId(professor.id);
+    setCodigoGerado(null);
+
+    try {
+      const apiClient = setupAPIClient();
+
+      const response = await apiClient.post<CodigoAtivacaoType>(
+        `/professor/${professor.id}/gerar-codigo-ativacao`
+      );
+
+      setCodigoGerado(response.data);
+
+      toast.success("Código de primeiro acesso gerado!");
+    } catch (error: unknown) {
+      tratarErro(
+        error,
+        "Não foi possível gerar o código de ativação."
+      );
+    } finally {
+      setGerandoCodigoId(null);
+    }
+  }
+
+  async function copiarCodigo(codigo: string) {
+    try {
+      await navigator.clipboard.writeText(codigo);
+      toast.success("Código copiado!");
+    } catch {
+      toast.error("Não foi possível copiar o código.");
     }
   }
 
@@ -455,7 +505,20 @@ export default function Professor() {
                   </p>
                 </div>
 
-                <div className="flex shrink-0 gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void gerarCodigoAtivacao(professor)
+                    }
+                    disabled={gerandoCodigoId !== null}
+                    className="rounded-lg bg-green-600 px-3 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {gerandoCodigoId === professor.id
+                      ? "Gerando..."
+                      : "Gerar código"}
+                  </button>
+
                   <button
                     type="button"
                     onClick={() =>
@@ -481,6 +544,50 @@ export default function Professor() {
           </ul>
         )}
       </section>
+
+      {codigoGerado && (
+        <section className="rounded-xl border border-green-300 bg-green-50 p-5 shadow-sm dark:border-green-800 dark:bg-green-950">
+          <h2 className="text-lg font-bold text-green-900 dark:text-green-200">
+            Código de primeiro acesso gerado
+          </h2>
+
+          <p className="mt-2 text-sm text-green-800 dark:text-green-300">
+            Professor: {codigoGerado.professor.nome_professor}
+          </p>
+
+          <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:justify-between">
+            <p className="text-3xl font-bold tracking-[0.35em] text-green-900 dark:text-green-100">
+              {codigoGerado.codigo}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => void copiarCodigo(codigoGerado.codigo)}
+              className="rounded-lg bg-green-700 px-4 py-2 font-medium text-white hover:bg-green-800"
+            >
+              Copiar código
+            </button>
+          </div>
+
+          <p className="mt-3 text-sm text-green-800 dark:text-green-300">
+            Validade: 30 minutos, até{" "}
+            {new Date(codigoGerado.expira_em).toLocaleString("pt-BR")}
+          </p>
+
+          <p className="mt-2 text-xs text-green-800 dark:text-green-300">
+            Entregue este código ao professor. Ele será utilizado uma única vez
+            para criar a senha de acesso.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setCodigoGerado(null)}
+            className="mt-4 rounded-lg border border-green-700 px-3 py-2 text-sm font-medium text-green-900 hover:bg-green-100 dark:border-green-500 dark:text-green-200 dark:hover:bg-green-900"
+          >
+            Fechar
+          </button>
+        </section>
+      )}
     </div>
   );
 }

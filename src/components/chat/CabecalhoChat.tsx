@@ -34,6 +34,7 @@ interface Props {
   onStatusAlterado(
     status: StatusConversa
   ): void;
+  mostrarCabecalho?: boolean;
 }
 
 interface StatusWhatsApp {
@@ -47,6 +48,7 @@ export default function CabecalhoChat({
   conversaId,
   status,
   onStatusAlterado,
+  mostrarCabecalho = true,
 }: Props) {
   const [
     modalWhatsAppAberto,
@@ -342,6 +344,7 @@ export default function CabecalhoChat({
       {/* CABEÇALHO DA CONVERSA                                */}
       {/* ===================================================== */}
 
+      {mostrarCabecalho && (
       <div className="h-16 border-b bg-white px-5 flex items-center justify-between">
 
         {/* =================================================== */}
@@ -435,6 +438,7 @@ export default function CabecalhoChat({
 
         </div>
       </div>
+      )}
 
       {/* ===================================================== */}
       {/* MODAL TROCAR WHATSAPP                                */}

@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import Header from "@/components/Header";
 import Sidebar from "@/components/Sidebar";
 
@@ -11,6 +12,19 @@ export default function LayoutClient({
   children: React.ReactNode;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
+
+  const paginasProfessor = [
+    "/professor/acesso",
+    "/professor/ativar",
+    "/professor/painel",
+  ];
+
+  const layoutProfessor = paginasProfessor.includes(pathname);
+
+  if (layoutProfessor) {
+    return <>{children}</>;
+  }
 
   return (
     <>

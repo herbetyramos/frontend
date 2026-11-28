@@ -72,7 +72,7 @@ export default function JanelaChat({
     useState<string | null>(null);
 
   const [textoEdicao, setTextoEdicao] =
-    useState("");
+   useState("");
 
   const [processandoMensagem, setProcessandoMensagem] =
     useState<string | null>(null);
@@ -101,12 +101,12 @@ export default function JanelaChat({
         `/chat/${conversaId}`
       );
       console.log(
-  "🔎 RESPOSTA DO CHAT:",
+  "ðŸ”Ž RESPOSTA DO CHAT:",
   JSON.stringify(data, null, 2)
 );
 
-console.log("📊 TOTAL DE MENSAGENS:", data?.mensagens?.length);
-console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 1]);
+console.log("ðŸ“Š TOTAL DE MENSAGENS:", data?.mensagens?.length);
+console.log("ðŸ“© ÃšLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 1]);
 
       if (Array.isArray(data)) {
         setMensagens(data);
@@ -233,12 +233,12 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
   ]);
 
   /**
-   * Atualização da mensagem.
+   * AtualizaÃ§Ã£o da mensagem.
    *
    * Usado para:
    * - status de envio
-   * - edição
-   * - exclusão
+   * - ediÃ§Ã£o
+   * - exclusÃ£o
    */
   useEffect(() => {
     function mensagemAtualizada(
@@ -295,7 +295,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
   }, [conversaId]);
 
   /**
-   * Atualização do status da conversa.
+   * AtualizaÃ§Ã£o do status da conversa.
    */
   useEffect(() => {
     function statusConversaAtualizado(
@@ -336,7 +336,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
   }, [conversaId]);
 
   /**
-   * Inicia edição da mensagem.
+   * Inicia ediÃ§Ã£o da mensagem.
    */
   function iniciarEdicao(
     msg: Mensagem
@@ -370,7 +370,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
   }
 
   /**
-   * Cancela a edição.
+   * Cancela a ediÃ§Ã£o.
    */
   function cancelarEdicao() {
     setMensagemEditando(null);
@@ -378,7 +378,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
   }
 
   /**
-   * Salva a edição da mensagem.
+   * Salva a ediÃ§Ã£o da mensagem.
    */
   async function editarMensagem(
     msg: Mensagem
@@ -388,14 +388,14 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
 
     if (!novoTexto) {
       alert(
-        "O texto da mensagem não pode ser vazio."
+        "O texto da mensagem nÃ£o pode ser vazio."
       );
       return;
     }
 
     if (!msg.whatsappId) {
       alert(
-        "A mensagem ainda não possui ID do WhatsApp."
+        "A mensagem ainda nÃ£o possui ID do WhatsApp."
       );
       return;
     }
@@ -435,7 +435,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
       );
 
       alert(
-        "Não foi possível editar a mensagem."
+        "NÃ£o foi possÃvel editar a mensagem."
       );
     } finally {
       setProcessandoMensagem(
@@ -452,7 +452,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
   ) {
     if (!msg.whatsappId) {
       alert(
-        "A mensagem ainda não possui ID do WhatsApp."
+        "A mensagem ainda nÃ£o possui ID do WhatsApp."
       );
       return;
     }
@@ -495,7 +495,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
       );
 
       alert(
-        "Não foi possível apagar a mensagem."
+        "NÃ£o foi possÃvel apagar a mensagem."
       );
     } finally {
       setProcessandoMensagem(
@@ -568,7 +568,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
   }
 
   /**
-   * Monta a URL pública do arquivo.
+   * Monta a URL pÃºblica do arquivo.
    */
   function obterUrlArquivo(
     arquivoUrl?: string | null
@@ -623,7 +623,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
           }}
           title="Lida"
         >
-          ✓✓
+          âœ“âœ“
         </span>
       );
     }
@@ -637,7 +637,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
           className="ml-1 text-green-100 font-bold"
           title="Entregue"
         >
-          ✓✓
+          âœ“âœ“
         </span>
       );
     }
@@ -650,7 +650,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
           className="ml-1 text-green-100"
           title="Enviada"
         >
-          ✓
+          âœ“
         </span>
       );
     }
@@ -673,7 +673,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
         className="ml-1 text-green-100"
         title="Enviando"
       >
-        ✓
+        âœ“
       </span>
     );
   }
@@ -731,7 +731,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
     }
 
     /**
-     * VÍDEO
+     * VÃDEO
      */
     if (
       tipo === "VIDEO" ||
@@ -744,14 +744,14 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
           preload="metadata"
           className="max-w-full max-h-80 rounded-lg"
         >
-          Seu navegador não suporta
-          reprodução de vídeo.
+          Seu navegador nÃ£o suporta
+          reproduÃ§Ã£o de vÃdeo.
         </video>
       );
     }
 
     /**
-     * ÁUDIO
+     * ÃUDIO
      */
     if (
       tipo === "AUDIO" ||
@@ -784,7 +784,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
         }`}
       >
         <span className="text-2xl">
-          📄
+          ðŸ“„
         </span>
 
         <div className="min-w-0">
@@ -858,7 +858,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
                   : "text-gray-500"
               }`}
             >
-              🚫 Mensagem apagada
+              ðŸš« Mensagem apagada
             </div>
           ) : editando ? (
             <div className="min-w-70">
@@ -973,7 +973,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
                         title="Editar mensagem"
                         className="px-1.5 py-0.5 rounded hover:bg-green-700 transition disabled:opacity-50"
                       >
-                        ✏️
+                        âœï¸
                       </button>
                     )}
 
@@ -991,7 +991,7 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
                       title="Apagar mensagem"
                       className="px-1.5 py-0.5 rounded hover:bg-green-700 transition disabled:opacity-50"
                     >
-                      🗑️
+                      ðŸ—‘ï¸
                     </button>
                   )}
                 </div>
@@ -1018,31 +1018,33 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
 
   if (!conversaId) {
     return (
-      <div className="flex-1 flex items-center justify-center text-gray-500 bg-gray-100">
-        Selecione um aluno
-      </div>
+      <>
+        <CabecalhoChat
+          nome=""
+          telefone=""
+          conversaId=""
+          status="AGUARDANDO_ATENDIMENTO"
+          onStatusAlterado={() => undefined}
+          mostrarCabecalho={false}
+        />
+
+        <div className="flex-1 flex items-center justify-center text-gray-500 bg-gray-100 dark:bg-gray-950 dark:text-gray-400">
+          Selecione um aluno
+        </div>
+      </>
     );
   }
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col bg-gray-100">
-      {conversa && (
-        <CabecalhoChat
-          nome={conversa.nome}
-          telefone={
-            conversa.telefone
-          }
-          conversaId={
-            conversa.id
-          }
-          status={
-            conversa.status
-          }
-          onStatusAlterado={
-            atualizarStatus
-          }
-        />
-      )}
+    <div className="flex h-full min-h-0 w-full flex-col bg-gray-100 dark:bg-gray-950">
+      <CabecalhoChat
+        nome={conversa?.nome ?? ""}
+        telefone={conversa?.telefone ?? ""}
+        conversaId={conversa?.id ?? conversaId}
+        status={conversa?.status ?? "AGUARDANDO_ATENDIMENTO"}
+        onStatusAlterado={atualizarStatus}
+        mostrarCabecalho={!!conversa}
+      />
 
       <div className="min-h-0 flex-1 overflow-y-auto p-5">
         {loading && (
@@ -1078,4 +1080,4 @@ console.log("📩 ÚLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.length - 
       </div>
     </div>
   );
-}
+} 
