@@ -143,7 +143,7 @@ function desenharCertificado(
   const nomeCurso = item.cronograma.tema.toUpperCase().trim();
   const dataPorExtenso = formatarDataPorExtenso(item.cronograma.data_fim);
   const textoAntes = "concluiu o curso de";
-  const textoDepois = ` no dia ${dataPorExtenso}, com carga horária de 40 horas.`;
+  const textoDepois = ` em ${dataPorExtenso}, com carga horária de 40 horas.`;
   const tamanhoTexto = 17;
   const tamanhoCurso = 15;
   const posicaoX = 50;
