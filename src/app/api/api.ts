@@ -1,5 +1,8 @@
 import axios from "axios";
 
 export const api = axios.create({
-  baseURL: "http://localhost:3000", // ajuste conforme seu backend
+  baseURL:
+    process.env.NEXT_PUBLIC_API_URL ||
+    (typeof window !== "undefined" ? "/api" : "http://localhost:3000"),
+  withCredentials: true,
 });

@@ -1420,7 +1420,7 @@ Secretaria da Mulher e da Família.
                                       {item.professor?.foto && (
                                         <div className="flex justify-start">
                                           <Image
-                                            src={`http://192.168.15.84:3000/files/professor/${item.professor.foto}`}
+                                            src={`${(process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000").replace(/\/api\/?$/, "").replace(/\/$/, "")}/files/professor/${item.professor.foto}`}
                                             alt={
                                               item.professor.nome_professor ||
                                               "Professor"

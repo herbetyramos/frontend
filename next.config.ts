@@ -1,4 +1,3 @@
-
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -7,7 +6,17 @@ const nextConfig: NextConfig = {
   },
 
   images: {
-    domains: ["192.168.15.84"],
+    remotePatterns: [
+      {
+        protocol: "http",
+        hostname: "localhost",
+        port: "3000",
+      },
+      {
+        protocol: "https",
+        hostname: "gestaom.com",
+      },
+    ],
   },
 
   async rewrites() {

@@ -1,13 +1,18 @@
 import axios from "axios";
 import { parseCookies } from "nookies";
 
+function obterBaseURL(): string {
+  return (
+    process.env.NEXT_PUBLIC_API_URL ||
+    (typeof window !== "undefined" ? "/api" : "http://localhost:3000")
+  );
+}
+
 export function setupAPIClient() {
   const { "@nextauth.token": token } = parseCookies();
 
   const api = axios.create({
-    baseURL:
-      process.env.NEXT_PUBLIC_API_URL ||
-      "http://192.168.15.84:3000",
+    baseURL: obterBaseURL(),
     withCredentials: true,
   });
 

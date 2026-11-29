@@ -38,7 +38,7 @@ type OfertaType = {
 function obterBaseBackend(): string {
   const apiUrl =
     process.env.NEXT_PUBLIC_API_URL ||
-    "http://192.168.15.84:3000";
+    "http://localhost:3000";
 
   return apiUrl
     .replace(/\/api\/?$/, "")

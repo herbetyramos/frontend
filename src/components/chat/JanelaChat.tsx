@@ -588,14 +588,12 @@ console.log("ðŸ“© ÃšLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.le
       return arquivoUrl;
     }
 
-    const baseUrl =
-      api.defaults.baseURL;
+    const baseUrl = api.defaults.baseURL
+      ?.replace(/\/api\/?$/, "")
+      .replace(/\/$/, "");
 
     if (baseUrl) {
-      return `${baseUrl.replace(
-        /\/$/,
-        ""
-      )}${arquivoUrl}`;
+      return `${baseUrl}${arquivoUrl}`;
     }
 
     return arquivoUrl;

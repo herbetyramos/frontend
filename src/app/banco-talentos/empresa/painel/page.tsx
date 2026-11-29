@@ -1119,7 +1119,7 @@ export default function PainelEmpresaPage() {
                                     href={
                                       perfil.curriculoUrl.startsWith("http")
                                         ? perfil.curriculoUrl
-                                        : `${process.env.NEXT_PUBLIC_API_URL || ""}${perfil.curriculoUrl}`
+                                        : `${(process.env.NEXT_PUBLIC_API_URL || "").replace(/\/api\/?$/, "")}${perfil.curriculoUrl}`
                                     }
                                     target="_blank"
                                     rel="noopener noreferrer"

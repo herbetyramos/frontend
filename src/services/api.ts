@@ -1,4 +1,3 @@
-
 import axios, { AxiosError } from "axios";
 import {
   parseCookies,
@@ -16,7 +15,6 @@ function obterBaseURL() {
   );
 }
 
-// Cliente exclusivo da área administrativa.
 export function setupAPIClient(
   ctx?: Parameters<typeof parseCookies>[0]
 ) {
@@ -55,7 +53,6 @@ export function setupAPIClient(
   return api;
 }
 
-// Cliente exclusivo da área do professor.
 export function setupProfessorAPIClient(
   ctx?: Parameters<typeof parseCookies>[0]
 ) {
@@ -93,5 +90,4 @@ export function setupProfessorAPIClient(
   return professorApi;
 }
 
-// Mantém o cliente administrativo padrão.
 export const api = setupAPIClient();
