@@ -121,7 +121,7 @@ function desenharCertificado(
   pdf.setFontSize(20);
 
   pdf.text(
-    "A Prefeitura de Santana de Parnaíba, por meio da Secretaria",
+    "  A Prefeitura de Santana de Parnaíba, por meio da Secretaria",
     largura / 2,
     70,
     { align: "center" }
@@ -136,7 +136,7 @@ function desenharCertificado(
 
   pdf.setFont("times", "bold");
   pdf.setFontSize(23);
-  pdf.text(item.aluno.nome.toUpperCase(), largura / 2, 102, {
+  pdf.text(item.aluno.nome.toUpperCase(), largura / 2, 100, {
     align: "center",
   });
 
@@ -146,8 +146,8 @@ function desenharCertificado(
   const textoDepois = ` em ${dataPorExtenso}, com carga horária de 40 horas.`;
   const tamanhoTexto = 17;
   const tamanhoCurso = 15;
-  const posicaoX = 50;
-  const posicaoY = 115;
+  const posicaoX = 65;
+  const posicaoY = 110;
   const larguraDisponivel = largura - posicaoX - 50;
 
   const partes: { texto: string; negrito: boolean }[] = [
@@ -217,8 +217,8 @@ function desenharCertificado(
 
   const numero = String(numeroCertificado).padStart(3, "0");
   pdf.setFont("times", "normal");
-  pdf.setFontSize(12);
-  pdf.text(`${numero}`, largura - 267, altura - 204, {
+  pdf.setFontSize(10);
+  pdf.text(`${numero}`, largura - 25, altura - 6, {
     align: "right",
   });
 }

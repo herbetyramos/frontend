@@ -10,10 +10,8 @@ declare module "jspdf" {
   }
 }
 
-function capitalize(texto: string) {
-  return texto
-    .toLowerCase()
-    .replace(/\b\w/g, (letra) => letra.toUpperCase());
+function capitalize(texto: string): string {
+  return texto.toLocaleUpperCase("pt-BR");
 }
 
 export function visualizarRelatorioSegmento(
