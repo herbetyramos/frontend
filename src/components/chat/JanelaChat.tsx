@@ -602,79 +602,27 @@ console.log("ðŸ“© ÃšLTIMA MENSAGEM:", data?.mensagens?.[data.mensagens.le
   /**
    * Status visual da mensagem.
    */
-  function renderStatus(
-    msg: Mensagem
-  ) {
-    if (!msg.enviado) {
-      return null;
-    }
+ function renderStatus(msg: Mensagem) {
+  if (!msg.enviado) return null;
 
-    if (
-      msg.status === "READ" ||
-      msg.lida === true
-    ) {
-      return (
-        <span
-          className="ml-1 font-bold"
-          style={{
-            color: "#53bdeb",
-          }}
-          title="Lida"
-        >
-          âœ“âœ“
-        </span>
-      );
-    }
-
-    if (
-      msg.status ===
-      "DELIVERED"
-    ) {
-      return (
-        <span
-          className="ml-1 text-green-100 font-bold"
-          title="Entregue"
-        >
-          âœ“âœ“
-        </span>
-      );
-    }
-
-    if (
-      msg.status === "SENT"
-    ) {
-      return (
-        <span
-          className="ml-1 text-green-100"
-          title="Enviada"
-        >
-          âœ“
-        </span>
-      );
-    }
-
-    if (
-      msg.status === "FAILED"
-    ) {
-      return (
-        <span
-          className="ml-1 text-red-200 font-bold"
-          title="Falha no envio"
-        >
-          !
-        </span>
-      );
-    }
-
-    return (
-      <span
-        className="ml-1 text-green-100"
-        title="Enviando"
-      >
-        âœ“
-      </span>
-    );
+  if (msg.status === "READ" || msg.lida === true) {
+    return <span title="Lida" className="text-blue-500">✓✓</span>;
   }
+
+  if (msg.status === "DELIVERED") {
+    return <span title="Entregue">✓✓</span>;
+  }
+
+  if (msg.status === "SENT") {
+    return <span title="Enviada">✓</span>;
+  }
+
+  if (msg.status === "FAILED") {
+    return <span title="Falha no envio">!</span>;
+  }
+
+  return <span title="Enviando">✓</span>;
+}
 
   /**
    * Exibe o arquivo da mensagem.
