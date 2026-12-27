@@ -246,8 +246,8 @@ export default function CampoMensagem({
         </button>
 
         <input
-          className="flex-1 rounded-lg border px-4 py-2 outline-none focus:border-green-500"
-          placeholder={
+         className="flex-1 rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-900 placeholder:text-gray-400 outline-none focus:border-green-500" 
+         placeholder={
             arquivo
               ? "Digite uma legenda..."
               : "Digite sua mensagem..."
